@@ -26,7 +26,7 @@ Lisää IS CURIOUS -laatan ja pysyvän FLAG IS CURIOUS -säännön. Kun jokin tu
 
 ## Level 5: SQUARE
 
-Lisää SQUARE-noun-laatan. SQUARE tarkoittaa vain juuri sillä hetkellä sääntöön kuuluvaa property-laattaa: noun on sen yläpuolella tai vasemmalla. SQUARE IS YOU voi siis antaa hallinnan yksittäisiin sääntöön kuuluviin property-laattoihin, ja hallinta voi loppua heti laatan irrotessa säännöstä. SQUARE IS WIN voi tehdä niistä voittokohteita. Toteutettu.
+Lisää SQUARE-noun-laatan. SQUARE tarkoittaa vain juuri sillä hetkellä sääntöön kuuluvaa property-laattaa: noun on sen yläpuolella tai vasemmalla. SQUARE IS YOU voi siis antaa hallinnan yksittäisiin sääntöön kuuluviin property-laattoihin, ja hallinta loppuu toiminnon päätyttyä, jos laatta irtoaa säännöstä; lähtöhetken ominaisuudet vaikuttavat koko toiminnon ajan. SQUARE IS WIN voi tehdä niistä voittokohteita. Toteutettu.
 
 ## Toteutuksen seuraavat vaatimukset
 
@@ -34,7 +34,7 @@ Maasto erillään siirrettävistä esineistä; pysyvät skenaariosäännöt eril
 
 ## Selainkäyttö
 
-FAST-esineen valinnan jälkeen napsauta suoraan kohderuutua siirtyäksesi ilman vetoa tai raahaa esine kohteeseen vetääksesi mukana. Rajaa FAST-veto pysähtymällä noin 0,7 sekunniksi väliruutuun ennen jatkamista. Erillisiä toimintonappeja ja askelkenttiä ei käytetä. CURIOUS-järjestyksen voi asettaa Reaktioiden järjestys -kohdasta ennen toimintoa. Riippumattomat reaktiot ratkaistaan yhdessä; toisiinsa vaikuttavat valitussa järjestyksessä. Tässä työpohjassa enintään kuuden tarkistettavan kohteen reaktiosilmukka tuottaa viimeksi toimineelle häviön, jos kaikki kokeillut ratkaisujärjestykset johtavat silmukkaan. Muut silmukkatapaukset hylätään edelleen; valitse toinen ratkaisujärjestys. Tämä rajaus säilytettiin hyväksytystä versiosta.
+FAST-esineen valinnan jälkeen napsauta suoraan kohderuutua siirtyäksesi ilman vetoa tai raahaa esine kohteeseen vetääksesi mukana. Rajaa FAST-veto pysähtymällä noin 0,7 sekunniksi väliruutuun ennen jatkamista. Erillisiä toimintonappeja ja askelkenttiä ei käytetä. CURIOUS-järjestyksen voi asettaa Reaktioiden järjestys -kohdasta ennen toimintoa. Riippumattomat reaktiot ratkaistaan yhdessä; toisiinsa vaikuttavat valitussa järjestyksessä. Valitun ratkaisujärjestyksen laukaistessa äärettömän silmukan viimeksi toiminut häviää. Vaihtoehtoisen järjestyksen olemassaolo ei peru tätä tulosta. Tunnistus vertaa lautaa ja jäljellä olevia reaktioita, eikä pelkkää samaan lautaan palaamista tai kierrosmäärää. Kuuden kohteen ja 200 kierroksen rajat on poistettu.
 
 ## World 2 ja maailmojen yhdistäminen
 
@@ -54,13 +54,19 @@ THIRSTYn reittivalinnat ovat osa alkuperäistä toimintoa. Ihmisen valintaikkuna
 
 Käyttäjän toimittama Downloads/peli.html otettiin uudeksi työpohjaksi. Sen muutokset on siirretty engine.mjs- ja app.mjs-lähteisiin, joista generoitu peli.html vastasi hyväksyttyä liitettä täsmälleen ennen käyttäjän pyytämän versionumeron lisäämistä. Lähteen SHA-256: `8fb49be32efc673591bbe7e2517083ffd2c9974c85a0c2fec4a18151aa5dc86d`.
 
-FAST-liike ei jatku YOU-hallinnan kadottua. Silmukkakäsittely ja häviöstä varoittava vahvistus säilyvät liitteen mukaisina. CURIOUS reagoi välittömästi myös juuri syntyneen säännön muodostavaan toimintoon; käyttäjä hyväksyi tämän ajoitustulkinnan. Silmukkakäsittelyn edellä kuvatut rajaukset ovat edelleen tiedossa.
+Versiossa 1.0.0 FAST pysähtyi YOU-hallinnan kadottua ja silmukkakäsittelyssä oli rajoituksia. Versiossa 1.1.2 nämä korvattiin uuden yleissääntökirjan mukaisella toiminnon aikaisella sääntöjen voimassaololla ja valitun järjestyksen silmukan aiheuttamalla häviöllä. Häviöstä varoittava vahvistus säilyy. CURIOUSin käyttäjän aiemmin hyväksymä reaktio juuri syntyneen säännön muodostavaan asettamiseen ratkaistaan toiminnon lopussa.
 
-Tarkistus: `node test-faq.mjs` testaa FASTin hallinnan menettämisen, välittömän CURIOUS-reaktion ja todellisen CURIOUS–SHEEP-silmukan aiheuttaman häviön.
+Tarkistus: `node test-faq.mjs` testaa YOU/FAST/MELT/SQUARE-ominaisuuksien säilymisen toiminnon ajan, uusien ominaisuuksien viivästetyn aktivoinnin, hyväksytyn CURIOUS-reaktion, todelliset silmukat ja äärellisen reaktioketjun, jota ei saa tulkita silmukaksi.
+
+## Uusi yleissääntökirja ja ajoitus (1.1.2)
+
+Lähde: käyttäjän toimittama bgg471739.pdf, Applying Rules s. 8 ja Final Action vs. End of Turn s. 11. Toiminnon alun sääntökokoelma koskee sen kaikkia askeleita, työntöjä, vetoja ja automaattisia reaktioita. Säännön hajottaminen ei poista sen vaikutusta kesken toiminnon. Lopussa päivitetään säännöt, ratkaistaan uudet vaikutukset ja tarkistetaan voitto ennen erillisiä vuoron lopun vaikutuksia. Uutta CURIOUS-sääntöä ei sovelleta FASTin välivaiheessa. Sen oman muodostamistapahtuman laukaisu lopussa säilyy hyväksyttynä tulkintana, koska tämä yleisvihko ei ratkaise tasokohtaista kysymystä.
+
+World 2:n erityissäännöt, kampanjan puuttuminen ja käyttäjän pyytämä kahden lisätason raja säilyvät ennallaan. Uusi liite on yleissääntökirja, eikä sisällä uutta Level Rulebookia.
 
 ## Versionumerointi
 
-Nykyinen versio on **1.1.1**. Versionumero määritellään yhdessä paikassa: `engine.mjs` → `APP_VERSION`. Käyttöliittymä näyttää sen pienellä fontilla BABA × KEKE -nimen perässä. Sama lähde päätyy sekä palvelimella avattuun peliin että generoituun peli.html-tiedostoon.
+Nykyinen versio on **1.1.2**. Versionumero määritellään yhdessä paikassa: `engine.mjs` → `APP_VERSION`. Käyttöliittymä näyttää sen pienellä fontilla BABA × KEKE -nimen perässä. Sama lähde päätyy sekä palvelimella avattuun peliin että generoituun peli.html-tiedostoon.
 
 Pienet korjaukset kasvattavat viimeistä numeroa (1.0.1), uudet ominaisuudet keskimmäistä (1.1.0) ja yhteensopivuuden rikkovat muutokset ensimmäistä (2.0.0). Version 1.0.0 pelilogiikka on käyttäjän hyväksymä liiteversio, johon lisättiin näkyvä versionumero.
 

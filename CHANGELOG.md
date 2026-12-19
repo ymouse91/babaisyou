@@ -1,5 +1,13 @@
 # Muutokset
 
+## 1.1.2 — sääntökorjaukset
+
+- Toiminnon alussa voimassa olevat säännöt säilyvät sen loppuun, myös FAST-askeleissa, työntöjen, vetojen ja reaktioiden aikana.
+- Uudet säännöt aktivoituvat toiminnon lopussa; hyväksytty CURIOUS-asettamisreaktio säilyy tässä vaiheessa.
+- Valitun järjestyksen laukaissut ääretön silmukka aiheuttaa viimeksi toimineen häviön ilman vaihtoehtoisten järjestysten tai kohdemäärän rajoituksia.
+- Silmukkatunnistus huomioi odottavat vaikutukset; pelkkä pitkä ketju tai toistuva lauta ei riitä häviön perusteeksi.
+- Sääntö-, selain- ja offline-päivitystestit kattavat molemmat käynnistystavat.
+
 ## 1.1.1 — 27.10.2026
 
 - Baba ja Keke näkyvät suurempina sovelluksen kuvakkeessa.

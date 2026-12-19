@@ -1,4 +1,4 @@
-export const APP_VERSION='1.1.1';
+export const APP_VERSION='1.1.2';
 export const RIVER_CELLS=Object.freeze([[0,0],[0,1],[1,1],[2,1],[2,2],[2,3],[3,3],[4,3],[4,4]].map(Object.freeze));
 export const isRiver=(x,y)=>RIVER_CELLS.some(([a,b])=>a===x&&b===y);
 export const dirs=[[0,-1],[1,0],[0,1],[-1,0]];
@@ -45,6 +45,23 @@ const share=(s,a,b,r)=>(has(s,a,'win',r)&&(has(s,b,'you0',r)||has(s,b,'you1',r))
 export function winner(s,actor){const r=rules(s),w=[];for(let pl=0;pl<2;pl++)if(s.pieces.some(p=>p.x!==null&&has(s,p,'you'+pl,r)&&at(s,p.x,p.y).some(q=>q.id!==p.id&&has(s,q,'win',r))))w.push(pl);return w.includes(actor)?actor:w[0]??null;}
 const changes=(before,after)=>after.pieces.flatMap(p=>{const old=before.pieces.find(q=>q.id===p.id);return p.x===old.x&&p.y===old.y?[]:[{id:p.id,from:[old.x,old.y],to:[p.x,p.y]}];});
 const commit=(s,trial)=>{for(const p of trial.pieces)Object.assign(s.pieces.find(q=>q.id===p.id),p);s.log=trial.log;};
+const positions=s=>s.pieces.map(p=>[p.id,p.x,p.y]);
+const ruleKey=r=>JSON.stringify([...[...nouns].map(noun=>[noun,[...r[noun]].sort()]),['active',[...r.activeSquares].sort()]]);
+const loopError=()=>Object.assign(Error('Reaktiot muodostavat äärettömän silmukan.'),{loop:true});
+
+// The pending work is part of the reaction state. Equal board positions alone
+// can occur in a finite sequence with different work still waiting to resolve.
+function reactionGuard(){
+ const seen=new Map();
+ const taskKey=task=>JSON.stringify(task.intents?{intents:task.intents,continuing:!!task.continuing}:{events:task.events,before:positions(task.before)});
+ return (s,queue)=>{
+  const [head,...tail]=queue.map(taskKey),key=JSON.stringify(positions(s))+head,previous=seen.get(key)??[];
+  // An identical continuation, or one recursively placed above the same
+  // untouched pending suffix, deterministically repeats forever.
+  if(previous.some(old=>tail.length>=old.length&&old.every((task,i)=>task===tail[tail.length-old.length+i])))throw loopError();
+  previous.push(tail);seen.set(key,previous);
+ };
+}
 
 // Plan on a private board: a blocked push or pull never leaves a partial move.
 function singleStep(s,id,dir,pull=false,r=rules(s)){
@@ -74,9 +91,9 @@ function singleStep(s,id,dir,pull=false,r=rules(s)){
  return {pushed:pushed.length>0};
 }
 
-function step(s,id,dir,pull=false){
+function step(s,id,dir,pull=false,r=rules(s)){
  const before=clone(s),p=s.pieces.find(p=>p.id===id);if(!p||p.x===null)return null;
- const r=rules(s),[dx,dy]=dirs[dir];
+ const [dx,dy]=dirs[dir];
  if(pull&&!has(s,p,'strong',r)&&at(s,p.x-dx,p.y-dy).some(q=>has(s,q,'scared',r)))return null;
  const solo=clone(s),result=singleStep(solo,id,dir,pull,r);
  const herd=s.pieces.filter(q=>q.x!==null&&has(s,q,'sheep',r));
@@ -97,14 +114,14 @@ function step(s,id,dir,pull=false){
  }else if(!result)return null;
  const events=changes(before,trial);commit(s,trial);return {events,pushed,before};
 }
-function melt(s){
- // Removing a rule can remove HOT/MELT, so recompute between simultaneous waves.
- while(true){const r=rules(s),dead=s.pieces.filter(p=>p.x!==null&&has(s,p,'melt',r)&&((r.river.has('hot')&&isRiver(p.x,p.y))||at(s,p.x,p.y).some(q=>q.id!==p.id&&has(s,q,'hot',r))));if(!dead.length)break;for(const p of dead){s.log.push(`${p.word??p.type} suli ja palautui varastoon.`);p.x=null;p.y=null;}}
+function melt(s,r=rules(s)){
+ const dead=s.pieces.filter(p=>p.x!==null&&has(s,p,'melt',r)&&((r.river.has('hot')&&isRiver(p.x,p.y))||at(s,p.x,p.y).some(q=>q.id!==p.id&&has(s,q,'hot',r))));
+ for(const p of dead){s.log.push(`${p.word??p.type} suli ja palautui varastoon.`);p.x=null;p.y=null;}
 }
-function reactions(s,batch){
- const queue=[batch],seen=new Set();let rounds=0;
+function reactions(s,batch,r=rules(s),priorRules=null){
+ const queue=[batch],guard=reactionGuard();
  while(queue.length){
-  const task=queue.shift();melt(s);const r=rules(s);let intents=[];
+  guard(s,queue);const task=queue.shift();melt(s,r);let intents=[];
   if(task.intents){
    intents=task.intents.filter(i=>{const p=s.pieces.find(p=>p.id===i.id);return p?.x!==null&&p&&has(s,p,i.effect,r)&&(!task.continuing||i.effect==='scared'||has(s,p,'fast',r));});
   }else{
@@ -112,14 +129,14 @@ function reactions(s,batch){
    for(const q of s.pieces.filter(p=>p.x!==null&&(has(s,p,'curious',r)||has(s,p,'scared',r)))){
     const old=before.pieces.find(p=>p.id===q.id);if(!old||old.x===null)continue;
     const wants=[];
-    if(has(s,q,'curious',r)){
+    if(has(s,q,'curious',r)&&!(task===batch&&priorRules&&has(s,q,'curious',priorRules))){
      const ds=new Set();for(const ev of events){if(ev.id===q.id||ev.to[0]===null)continue;const [fx,fy]=ev.from,[x,y]=ev.to;
       if(y===old.y&&(fy!==old.y||fx===null)&&x!==old.x)ds.add(x>old.x?1:3);
       if(x===old.x&&(fx!==old.x||fy===null)&&y!==old.y)ds.add(y>old.y?2:0);
      }
      if(ds.size===1)wants.push({id:q.id,dir:[...ds][0],effect:'curious',fast:has(s,q,'fast',r)});
     }
-    if(has(s,q,'scared',r)){
+    if(has(s,q,'scared',r)&&!(task===batch&&priorRules&&has(s,q,'scared',priorRules))){
      const triggered=events.some(ev=>ev.id!==q.id&&ev.to[0]!==null&&Math.abs(ev.to[0]-q.x)+Math.abs(ev.to[1]-q.y)===1&&(ev.from[0]===null||Math.abs(ev.from[0]-old.x)+Math.abs(ev.from[1]-old.y)!==1));
      if(triggered){
       const ds=new Set(s.pieces.filter(p=>p.id!==q.id&&p.x!==null&&Math.abs(p.x-q.x)+Math.abs(p.y-q.y)===1).map(p=>p.x>q.x?3:p.x<q.x?1:p.y>q.y?0:2));
@@ -131,10 +148,9 @@ function reactions(s,batch){
   }
   if(!intents.length)continue;
   const order=s.effectOrder??[];intents.sort((a,b)=>{const ai=order.indexOf(a.id),bi=order.indexOf(b.id);return (ai<0?999:ai)-(bi<0?999:bi)||a.id.localeCompare(b.id);});
-  const key=signature(s)+JSON.stringify(intents);if(seen.has(key))throw Object.assign(Error('Reaktiot muodostavat kehän. Valitse toinen ratkaisujärjestys.'),{loop:{ids:intents.map(i=>i.id)}});seen.add(key);if(++rounds>200)throw Object.assign(Error('Liian pitkä reaktioketju. Vaihda ratkaisujärjestystä.'),{loop:{ids:intents.map(i=>i.id)}});
   // Compatible plans share the same starting board. Identical herd displacements
   // from several leaders are merged, so each sheep moves once in this wave.
-  const plans=intents.map(i=>{const trial=clone(s),result=step(trial,i.id,i.dir);return {intent:i,trial,result};}).filter(p=>p.result);
+  const plans=intents.map(i=>{const trial=clone(s),result=step(trial,i.id,i.dir,false,r);return {intent:i,trial,result};}).filter(p=>p.result);
   let independent=true;const changed=new Map();
   for(const plan of plans)for(const ev of plan.result.events){const other=changed.get(ev.id);if(other&&other.to.join(',')!==ev.to.join(','))independent=false;changed.set(ev.id,ev);}
   // Also account for a stationary piece in a conflicting plan's destination.
@@ -142,9 +158,24 @@ function reactions(s,batch){
   if(independent&&plans.length){
    const prev=clone(s),all=[...changed.values()];for(const ev of all)Object.assign(s.pieces.find(q=>q.id===ev.id),{x:ev.to[0],y:ev.to[1]});
    for(const plan of plans)for(const line of plan.trial.log.slice(prev.log.length))if(!s.log.slice(prev.log.length).includes(line))s.log.push(line);
-   melt(s);const continuing=plans.filter(p=>p.intent.effect==='scared'||p.intent.fast&&!p.result.pushed).map(p=>p.intent);
+   melt(s,r);const continuing=plans.filter(p=>p.intent.effect==='scared'||p.intent.fast&&!p.result.pushed).map(p=>p.intent);
    queue.unshift({events:all,before:prev},...(continuing.length?[{intents:continuing,continuing:true}]:[]));
   }else if(plans.length)queue.unshift(...intents.map(intent=>({intents:[intent]})));
+ }
+}
+
+// New rules become effective at the action boundary. Preserve the accepted
+// CURIOUS interpretation here, without activating new properties mid-move or
+// replaying the same entry for objects that already reacted during the action.
+function settleRules(s,before,previousRules){
+ const seen=new Set();
+ while(true){
+  const current=rules(s);if(ruleKey(current)===ruleKey(previousRules))return;
+  const key=JSON.stringify([positions(s),positions(before),ruleKey(previousRules)]);
+  if(seen.has(key))throw loopError();seen.add(key);
+  const boundary=clone(s);
+  reactions(s,{before,events:changes(before,s)},current,previousRules);
+  before=boundary;previousRules=current;
  }
 }
 
@@ -170,22 +201,13 @@ function thirst(s,a,requireChoices){
  }
 }
 
-const permutations=a=>a.length<2?[a]:a.flatMap((x,i)=>permutations([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]));
-// Official FAQ: an infinite loop makes the player who last acted lose. The actor may still choose another
-// resolution order, so the loss only applies when every order loops; otherwise the action is rejected as before.
+// The chosen resolution order determines the result. If it loops, the last
+// actor loses, even when another order could have avoided that loop.
 export function raw(s,a,options={}){
  const box={};
  try{return rawCore(s,a,options,box);}
  catch(error){
-  if(!error.loop||options.noLoopCheck||!box.n)throw error;
-  const ids=[...new Set([...s.pieces.filter(p=>p.type!=='text'&&p.x!==null).map(p=>p.id),...error.loop.ids])];
-  if(ids.length>6)throw error;
-  let avoidable=false;
-  for(const order of permutations(ids)){
-   try{rawCore({...s,effectOrder:order},a,{...options,noLoopCheck:true},{});avoidable=true;}catch(inner){if(!inner.loop)avoidable=true;}
-   if(avoidable)break;
-  }
-  if(avoidable)throw error;
+  if(!error.loop||!box.n)throw error;
   const lost=box.n;lost.winner=1-s.player;lost.log.push('Ääretön silmukka: '+(s.player===0?'Baba':'Keke')+' menettää pelin, koska toimi viimeksi.');lost.log=lost.log.slice(-20);return lost;
  }
 }
@@ -193,17 +215,17 @@ function rawCore(s,a,{requireChoices=false}={},box={}){
  if(s.winner!==null)return null;const n=clone(s),r=rules(s);box.n=n;
  if(a.kind==='place'){
   const p=n.pieces.find(p=>p.id===a.id);if(!p||p.x!==null||!inside(a.x,a.y)||at(s,a.x,a.y).length||!s.pieces.some(q=>q.x!==null&&has(s,q,'you'+s.player,r)&&Math.abs(q.x-a.x)+Math.abs(q.y-a.y)===1))return null;
-  p.x=a.x;p.y=a.y;reactions(n,{before:clone(s),events:[{id:p.id,from:[null,null],to:[a.x,a.y]}]});
+  p.x=a.x;p.y=a.y;reactions(n,{before:clone(s),events:[{id:p.id,from:[null,null],to:[a.x,a.y]}]},r);
  }else if(a.kind==='move'){
   const p=n.pieces.find(p=>p.id===a.id),steps=a.steps??1,pullSteps=a.pullSteps??(a.pull?steps:0);
   if(!p||p.x===null||!has(s,p,'you'+s.player,r)||!dirs[a.dir]||!Number.isSafeInteger(steps)||steps<1||!Number.isInteger(pullSteps)||pullSteps<0||pullSteps>steps)return null;
   if(steps>1&&!has(s,p,'fast',r))return null;
   for(let i=0;i<steps;i++){
-   if(p.x===null)break;if(i>0&&(!has(n,p,'fast')||!has(n,p,'you'+s.player)))return null;
-   const result=step(n,p.id,a.dir,i<pullSteps);if(!result)return null;reactions(n,result);
+   if(p.x===null)break;
+   const result=step(n,p.id,a.dir,i<pullSteps,r);if(!result)return null;reactions(n,result,r);
   }
  }else return null;
- n.winner=winner(n,s.player);
+ settleRules(n,s,r);n.winner=winner(n,s.player);
  if(n.winner===null&&s.left===1){thirst(n,a,requireChoices);n.winner=winner(n,s.player);}
  n.log=n.log.slice(-20);return n;
 }

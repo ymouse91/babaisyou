@@ -1,6 +1,6 @@
 # Baba × Keke
 
-Sääntöjä muuttava kaksinpeli iPadille ja PC:lle. **Versio 1.1.1** toimii asennettavana offline-PWA:na. Myös paikallinen AI toimii ilman verkkoyhteyttä.
+Sääntöjä muuttava kaksinpeli iPadille ja PC:lle. **Versio 1.1.2** toimii asennettavana offline-PWA:na. Myös paikallinen AI toimii ilman verkkoyhteyttä.
 
 **Pelaa:** https://ymouse91.github.io/babaisyou/
 
@@ -21,7 +21,7 @@ Ensimmäinen verkkokäynti tallentaa laitteelle koko pelin, molemmat maailmat, A
 
 Napsauta hahmoa ja kohderuutua siirtyäksesi ilman vetoa. Raahaaminen hiiri tai sormi alhaalla vetää paloja mukana. FAST voi liikkua useita ruutuja; vetomatkan voi rajata pysähtymällä hetkeksi väliruutuun ennen jatkamista. Tarkemmat säännöt ovat pelin **Miten pelataan?** -ikkunassa.
 
-Maailma 1 sisältää MORE ROCK, MORE FLAG / FAST / HOT–MELT / CURIOUS / SQUARE. Maailma 2 sisältää WIN HARDER / THIRSTY / STRONG / SCARED / SHEEP. Maailman 2 tulkinnat perustuvat projektissa vahvistettuihin sääntöihin. CURIOUS reagoi heti myös juuri muodostuneen säännön synnyttäneeseen toimintoon. Hyväksytyn työpohjan silmukkakäsittelyssä on edelleen rajaus: häviö ratkaistaan enintään kuudelle tarkistettavalle kohteelle, jos kaikki kokeillut järjestykset johtavat silmukkaan. Muut silmukkatapaukset hylätään.
+Maailma 1 sisältää MORE ROCK, MORE FLAG / FAST / HOT–MELT / CURIOUS / SQUARE. Maailma 2 sisältää WIN HARDER / THIRSTY / STRONG / SCARED / SHEEP. Maailman 2 tulkinnat perustuvat projektissa vahvistettuihin sääntöihin. Uuden yleissääntökirjan mukaan toiminnon alussa voimassa olevat säännöt vaikuttavat toiminnon loppuun. Uudet säännöt aktivoidaan vasta lopussa ennen voiton tarkistamista ja erillisiä vuoron lopun vaikutuksia. CURIOUSin aiemmin hyväksytty reaktio oman sääntönsä muodostaneeseen asettamiseen säilyy toiminnon lopussa; tämä tasokohtainen yksityiskohta odottaa uutta Level Rulebookia. Valitun ratkaisujärjestyksen aiheuttama ääretön reaktiosilmukka hävittää pelin viimeksi toimineelta, vaikka toisella järjestyksellä silmukka vältettäisiin. Tunnistus huomioi myös odottavat reaktiot; kuuden kohteen ja 200 kierroksen rajoja ei käytetä.
 
 ## Kehitys ja julkaiseminen
 
@@ -37,7 +37,7 @@ npm run check
 
 Paikallinen palvelin toimii oletuksena osoitteessa http://127.0.0.1:4173/. `--lan` näyttää koneen lähiverkko-osoitteen. iPadin offline-asennukseen käytetään julkista HTTPS-osoitetta; tavallinen HTTP-lähiverkko-osoite sopii verkkotestaukseen.
 
-Muokkaa lähdetiedostoja `index.html`, `style.css`, `app.mjs`, `engine.mjs`, `ai.mjs` ja `sw-template.js`. Versionumero määritellään `engine.mjs`-tiedoston `APP_VERSION`-vakiossa. Pienet korjaukset: 1.1.1, uudet ominaisuudet: 1.2.0, yhteensopivuuden rikkovat muutokset: 2.0.0.
+Muokkaa lähdetiedostoja `index.html`, `style.css`, `app.mjs`, `engine.mjs`, `ai.mjs` ja `sw-template.js`. Versionumero määritellään `engine.mjs`-tiedoston `APP_VERSION`-vakiossa. Pienet korjaukset: 1.1.3, uudet ominaisuudet: 1.2.0, yhteensopivuuden rikkovat muutokset: 2.0.0.
 
 `node build.mjs` generoi `peli.html`- ja `sw.js`-tiedostot samoista lähteistä. `--check` varmistaa niiden synkronoinnin. `--dist` rakentaa erillisen julkaisukansion, johon kopioidaan vain pelin tarvitsemat tiedostot. GitHub Actions julkaisee tämän kansion Pagesiin, kun `main`-haaraan lähetetään muutoksia. Sääntökirjojen PDF-tiedostoja ja paikallisia varmuuskopioita ei sisällytetä repositorioon tai sivustoon.
 
@@ -45,7 +45,7 @@ Muokkaa lähdetiedostoja `index.html`, `style.css`, `app.mjs`, `engine.mjs`, `ai
 
 ## Tarkistukset
 
-`npm test` tarkistaa perussäännöt, kaikki 45 kahden tason yhdistelmää sekä hyväksytyn FAQ-työpohjan. AI:n laajemmat testit: `node test-ai.mjs`.
+`npm test` tarkistaa perussäännöt, kaikki 45 kahden tason yhdistelmää sekä uuden yleissääntökirjan ajoituksen ja silmukoiden regressiot. AI:n laajemmat testit: `node test-ai.mjs`.
 
 Selaintestien riippuvuudet:
 
