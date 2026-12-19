@@ -17,7 +17,8 @@ const {pathToFileURL}=require('node:url');
   await page.mouse.up();let n=await saved();assert.deepEqual([n.pieces.find(p=>p.id==='r1').x,n.pieces.find(p=>p.id==='r1').y],[2,1]);assert.equal(n.left,1);
   assert.equal(e.has(n,n.pieces.find(p=>p.id==='r1'),'you0'),false);
   s=e.initial(0,[3,4]);Object.assign(s,{turn:2,left:2});for(const [id,x,y]of [['t2',0,2],['melt',1,2],['baba',1,3],['flag',3,2]])put(s,id,x,y);await load(s);await page.getByRole('gridcell').nth(16).click();await page.getByRole('gridcell').nth(11).click();n=await saved();assert.equal(n.pieces.find(p=>p.id==='flag').x,null);
-  s=e.initial(1,[4]);Object.assign(s,{turn:2,left:2});put(s,'keke',3,0);await load(s);await page.getByRole('button',{name:'Aseta IS CURIOUS',exact:true}).click();await page.getByRole('gridcell').nth(2).click();n=await saved();assert.deepEqual([n.pieces.find(p=>p.id==='keke').x,n.pieces.find(p=>p.id==='keke').y],[2,0]);
+  s=e.initial(1,[4]);Object.assign(s,{turn:2,left:2});put(s,'keke',3,0);put(s,'baba',0,3);put(s,'flag',0,4);await load(s);await page.getByRole('button',{name:'Aseta IS CURIOUS',exact:true}).click();await page.getByRole('gridcell').nth(2).click();n=await saved();assert.deepEqual([n.pieces.find(p=>p.id==='keke').x,n.pieces.find(p=>p.id==='keke').y],[3,0]);assert.deepEqual([n.pieces.find(p=>p.id==='curious').x,n.pieces.find(p=>p.id==='curious').y],[2,0]);assert.equal(n.left,1);
+  await page.getByRole('button',{name:'Aseta ROCK',exact:true}).click();await page.getByRole('gridcell').nth(8).click();n=await saved();assert.deepEqual([n.pieces.find(p=>p.id==='keke').x,n.pieces.find(p=>p.id==='keke').y],[3,1]);
   s=e.initial(1,[4,25]);Object.assign(s,{turn:2,left:2});for(const [id,x,y]of [['baba',1,2],['keke',4,0],['r1',2,2],['r2',1,3],['flag',3,3],['curious',0,2],['sheep2',2,0]])put(s,id,x,y);await load(s);
   const before=JSON.stringify(await saved());let confirmed=0;
   page.once('dialog',async dialog=>{assert(dialog.message().includes('silmukan'));confirmed++;await dialog.dismiss();});
@@ -25,7 +26,7 @@ const {pathToFileURL}=require('node:url');
   page.once('dialog',async dialog=>{confirmed++;await dialog.accept();});await page.getByRole('gridcell').nth(9).click();n=await saved();assert.equal(n.winner,0);assert.equal(confirmed,2);assert((await page.locator('#status').textContent()).includes('Baba voittaa'));
   s=e.initial(0,[4,24]);Object.assign(s,{turn:2,left:2});for(const [id,x,y]of [['baba',1,3],['keke',0,3],['r1',2,2],['r2',2,1],['flag',1,2],['t0',1,0],['curious',2,0],['scared',0,2]])put(s,id,x,y);await load(s);
   page.once('dialog',async dialog=>{assert(dialog.message().includes('silmukan'));await dialog.accept();});await page.getByRole('gridcell').nth(16).click();await page.getByRole('gridcell').nth(17).click();n=await saved();assert.equal(n.winner,1);
-  assert.deepEqual(errors,[]);console.log((standalone?'peli.html':'index.html')+': action-long FAST/YOU drag, MELT, accepted CURIOUS timing, both loop cases, confirmation/cancel/loss and no script errors passed.');await context.close();
+  assert.deepEqual(errors,[]);console.log((standalone?'peli.html':'index.html')+': action-long FAST/YOU drag, MELT, CURIOUS activation without retroactive entry and second-action ENTER, both loop cases, confirmation/cancel/loss and no script errors passed.');await context.close();
  }
  await browser.close();
 })();

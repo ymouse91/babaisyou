@@ -1,4 +1,4 @@
-export const APP_VERSION='1.1.2';
+export const APP_VERSION='1.1.3';
 export const RIVER_CELLS=Object.freeze([[0,0],[0,1],[1,1],[2,1],[2,2],[2,3],[3,3],[4,3],[4,4]].map(Object.freeze));
 export const isRiver=(x,y)=>RIVER_CELLS.some(([a,b])=>a===x&&b===y);
 export const dirs=[[0,-1],[1,0],[0,1],[-1,0]];
@@ -118,7 +118,7 @@ function melt(s,r=rules(s)){
  const dead=s.pieces.filter(p=>p.x!==null&&has(s,p,'melt',r)&&((r.river.has('hot')&&isRiver(p.x,p.y))||at(s,p.x,p.y).some(q=>q.id!==p.id&&has(s,q,'hot',r))));
  for(const p of dead){s.log.push(`${p.word??p.type} suli ja palautui varastoon.`);p.x=null;p.y=null;}
 }
-function reactions(s,batch,r=rules(s),priorRules=null){
+function reactions(s,batch,r=rules(s)){
  const queue=[batch],guard=reactionGuard();
  while(queue.length){
   guard(s,queue);const task=queue.shift();melt(s,r);let intents=[];
@@ -129,14 +129,14 @@ function reactions(s,batch,r=rules(s),priorRules=null){
    for(const q of s.pieces.filter(p=>p.x!==null&&(has(s,p,'curious',r)||has(s,p,'scared',r)))){
     const old=before.pieces.find(p=>p.id===q.id);if(!old||old.x===null)continue;
     const wants=[];
-    if(has(s,q,'curious',r)&&!(task===batch&&priorRules&&has(s,q,'curious',priorRules))){
+    if(has(s,q,'curious',r)){
      const ds=new Set();for(const ev of events){if(ev.id===q.id||ev.to[0]===null)continue;const [fx,fy]=ev.from,[x,y]=ev.to;
       if(y===old.y&&(fy!==old.y||fx===null)&&x!==old.x)ds.add(x>old.x?1:3);
       if(x===old.x&&(fx!==old.x||fy===null)&&y!==old.y)ds.add(y>old.y?2:0);
      }
      if(ds.size===1)wants.push({id:q.id,dir:[...ds][0],effect:'curious',fast:has(s,q,'fast',r)});
     }
-    if(has(s,q,'scared',r)&&!(task===batch&&priorRules&&has(s,q,'scared',priorRules))){
+    if(has(s,q,'scared',r)){
      const triggered=events.some(ev=>ev.id!==q.id&&ev.to[0]!==null&&Math.abs(ev.to[0]-q.x)+Math.abs(ev.to[1]-q.y)===1&&(ev.from[0]===null||Math.abs(ev.from[0]-old.x)+Math.abs(ev.from[1]-old.y)!==1));
      if(triggered){
       const ds=new Set(s.pieces.filter(p=>p.id!==q.id&&p.x!==null&&Math.abs(p.x-q.x)+Math.abs(p.y-q.y)===1).map(p=>p.x>q.x?3:p.x<q.x?1:p.y>q.y?0:2));
@@ -164,18 +164,13 @@ function reactions(s,batch,r=rules(s),priorRules=null){
  }
 }
 
-// New rules become effective at the action boundary. Preserve the accepted
-// CURIOUS interpretation here, without activating new properties mid-move or
-// replaying the same entry for objects that already reacted during the action.
-function settleRules(s,before,previousRules){
- const seen=new Set();
+// Activating a rule creates no ENTER event. Only resolve persistent contact
+// effects here; movement reactions require a fresh entry after activation.
+function settleRules(s,previousRules){
  while(true){
   const current=rules(s);if(ruleKey(current)===ruleKey(previousRules))return;
-  const key=JSON.stringify([positions(s),positions(before),ruleKey(previousRules)]);
-  if(seen.has(key))throw loopError();seen.add(key);
-  const boundary=clone(s);
-  reactions(s,{before,events:changes(before,s)},current,previousRules);
-  before=boundary;previousRules=current;
+  // MELT may destroy a rule tile, so refresh until no rule changes remain.
+  melt(s,current);previousRules=current;
  }
 }
 
@@ -225,7 +220,7 @@ function rawCore(s,a,{requireChoices=false}={},box={}){
    const result=step(n,p.id,a.dir,i<pullSteps,r);if(!result)return null;reactions(n,result,r);
   }
  }else return null;
- settleRules(n,s,r);n.winner=winner(n,s.player);
+ settleRules(n,r);n.winner=winner(n,s.player);
  if(n.winner===null&&s.left===1){thirst(n,a,requireChoices);n.winner=winner(n,s.player);}
  n.log=n.log.slice(-20);return n;
 }

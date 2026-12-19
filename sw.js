@@ -1,5 +1,5 @@
 /* Generated as sw.js by build.mjs. Keep the entire app shell in one revision. */
-const REVISION="1.1.2-70e776b865b2";
+const REVISION="1.1.3-f3e40f1dbfa4";
 const FILES=[
  "./",
  "./index.html",

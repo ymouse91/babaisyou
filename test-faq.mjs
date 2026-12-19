@@ -24,9 +24,21 @@ result=raw(s,{kind:'move',id:'t4',dir:1,steps:2});assert.deepEqual(pos(result,'t
 // A new CURIOUS rule cannot start reacting between FAST steps.
 s=initial(0,[2,4]);put(s,'fast',0,2);put(s,'baba',2,0);put(s,'curious',1,0);put(s,'keke',3,2);
 result=raw(s,{kind:'move',id:'baba',dir:1,steps:2,pullSteps:1});assert.deepEqual(pos(result,'keke'),[3,2]);assert.deepEqual(pos(result,'baba'),[4,0]);assert(has(result,result.pieces.find(p=>p.id==='keke'),'curious'));
-// Accepted timing: a newly formed CURIOUS rule reacts to its placement.
-s=initial(1,[4]);Object.assign(s,{turn:2,left:2});put(s,'keke',3,0);
-const curious=act(s,{kind:'place',id:'curious',x:2,y:0});assert.deepEqual(pos(curious,'keke'),[2,0]);assert.deepEqual(pos(curious,'curious'),[1,0]);
+// Rule activation is not ENTER: placing CURIOUS must not attract Keke yet.
+s=initial(1,[4]);Object.assign(s,{turn:2,left:2});put(s,'keke',3,0);put(s,'baba',0,3);put(s,'flag',0,4);
+const curious=act(s,{kind:'place',id:'curious',x:2,y:0});assert.deepEqual(pos(curious,'keke'),[3,0]);assert.deepEqual(pos(curious,'curious'),[2,0]);assert(has(curious,curious.pieces.find(p=>p.id==='keke'),'curious'));
+// A later entry can be the second action of the same turn; placement counts.
+const entered=act(curious,{kind:'place',id:'t0',x:3,y:1});assert.deepEqual(pos(entered,'keke'),[3,1]);assert.deepEqual(pos(entered,'t0'),[3,2]);
+const aiActivation=[...successors(s)].find(edge=>edge.action.kind==='place'&&edge.action.id==='curious'&&edge.action.x===2&&edge.action.y===0);
+assert(aiActivation);assert.deepEqual(pos(aiActivation.state,'keke'),[3,0]);
+// Staying within an already shared column does not enter it again.
+const aligned=structuredClone(curious);aligned.player=0;put(aligned,'baba',3,3);
+assert.deepEqual(pos(raw(aligned,{kind:'move',id:'baba',dir:2}),'keke'),[3,0]);
+// Fresh automatic movement AFTER activation can trigger it in this same turn.
+s=initial(1,[4,22]);Object.assign(s,{turn:2,left:1});for(const [id,x,y]of [['keke',3,0],['baba',0,3],['flag',0,4],['r1',4,1]])put(s,id,x,y);
+const endEntry=raw(s,{kind:'place',id:'curious',x:2,y:0,thirstyChoices:[{id:'r1',dir:3}]});assert.deepEqual(pos(endEntry,'keke'),[3,1]);assert.deepEqual(pos(endEntry,'curious'),[2,0]);assert.deepEqual(pos(endEntry,'r1'),[2,2]);
+// Continuous effects still apply immediately at activation; MELT needs no ENTER.
+s=initial(0,[3]);put(s,'baba',0,1);assert.deepEqual(pos(raw(s,{kind:'place',id:'melt',x:0,y:2}),'baba'),[null,null]);
 // A real CURIOUS + SHEEP cycle: actor Keke loses instead of the action disappearing.
 s=initial(1,[4,25]);Object.assign(s,{turn:2,left:2});
 for(const [id,x,y]of [['baba',1,2],['keke',4,0],['r1',2,2],['r2',1,3],['flag',3,3],['curious',0,2],['sheep2',2,0]])put(s,id,x,y);
@@ -51,4 +63,4 @@ result=act(s,{kind:'move',id:'keke',dir:2});assert.equal(result.winner,0);assert
 // Finishing an action and winning precedes separate end-of-turn THIRSTY.
 s=initial(0,[22]);for(const [id,x,y]of [['t0',3,0],['t4',4,0],['keke',4,2],['baba',0,3],['r1',1,3]])put(s,id,x,y);
 result=raw(s,{kind:'move',id:'baba',dir:1});assert.equal(result.winner,0);assert.deepEqual(pos(result,'r1'),[1,3]);
-console.log('Rulebook regressions passed: action-long YOU/FAST/MELT/SQUARE, deferred new rules, accepted end-of-action CURIOUS, chosen-order loop loss, AI successors, final-action WIN and input immutability.');
+console.log('Rulebook regressions passed: action-long properties, CURIOUS requires a fresh ENTER after activation (including second action and THIRSTY), AI successors, loop loss, WIN and input immutability.');

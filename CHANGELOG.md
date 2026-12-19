@@ -1,5 +1,12 @@
 # Muutokset
 
+## 1.1.3 — CURIOUS ja ENTERS
+
+- Uuden CURIOUS-säännön muodostuminen ei toista aiempia saapumistapahtumia: reaktio vaatii uuden saapumisen aktivoinnin jälkeen.
+- Uusi saapuminen voi tapahtua saman vuoron toisella toiminnolla tai aktivointia seuraavassa THIRSTY-liikkeessä.
+- HOT/MELT-kontakti ja WIN ratkaistaan edelleen uusista säännöistä toiminnon lopussa.
+- Päivitetyt moottori- ja selaintestit kattavat molemmat käynnistystavat ja AI:n seuraajatilat.
+
 ## 1.1.2 — sääntökorjaukset
 
 - Toiminnon alussa voimassa olevat säännöt säilyvät sen loppuun, myös FAST-askeleissa, työntöjen, vetojen ja reaktioiden aikana.

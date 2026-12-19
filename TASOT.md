@@ -22,7 +22,7 @@ Lisää IS HOT- ja IS MELT -laatat. Pysyvä RIVER IS HOT näkyy tason kortissa k
 
 ## Level 4: CURIOUS
 
-Lisää IS CURIOUS -laatan ja pysyvän FLAG IS CURIOUS -säännön. Kun jokin tulee CURIOUS-esineen riville tai sarakkeeseen, CURIOUS liikkuu yhden ruudun sitä kohti, myös työntäen jos mahdollista. Useamman suunnan ristiriita estää liikkeen. Samalla rivillä tai sarakkeessa pysyminen ei laukaise uudelleen. CURIOUS + FAST jatkaa kohti tulijaa kunnes työntää tai estyy. Kesken FAST-liikkeen saatu työntö ei itsessään lopeta alkuperäistä liikettä. Toteutettu.
+Lisää IS CURIOUS -laatan ja pysyvän FLAG IS CURIOUS -säännön. Kun jokin tulee CURIOUS-esineen riville tai sarakkeeseen, CURIOUS liikkuu yhden ruudun sitä kohti, myös työntäen jos mahdollista. Useamman suunnan ristiriita estää liikkeen. Samalla rivillä tai sarakkeessa pysyminen ei laukaise uudelleen. Uuden CURIOUS-säännön aktivointi ei ole ENTER-tapahtuma: vasta aktivoinnin jälkeen tapahtuva saapuminen laukaisee reaktion. CURIOUS + FAST jatkaa kohti tulijaa kunnes työntää tai estyy. Kesken FAST-liikkeen saatu työntö ei itsessään lopeta alkuperäistä liikettä. Toteutettu.
 
 ## Level 5: SQUARE
 
@@ -54,19 +54,19 @@ THIRSTYn reittivalinnat ovat osa alkuperäistä toimintoa. Ihmisen valintaikkuna
 
 Käyttäjän toimittama Downloads/peli.html otettiin uudeksi työpohjaksi. Sen muutokset on siirretty engine.mjs- ja app.mjs-lähteisiin, joista generoitu peli.html vastasi hyväksyttyä liitettä täsmälleen ennen käyttäjän pyytämän versionumeron lisäämistä. Lähteen SHA-256: `8fb49be32efc673591bbe7e2517083ffd2c9974c85a0c2fec4a18151aa5dc86d`.
 
-Versiossa 1.0.0 FAST pysähtyi YOU-hallinnan kadottua ja silmukkakäsittelyssä oli rajoituksia. Versiossa 1.1.2 nämä korvattiin uuden yleissääntökirjan mukaisella toiminnon aikaisella sääntöjen voimassaololla ja valitun järjestyksen silmukan aiheuttamalla häviöllä. Häviöstä varoittava vahvistus säilyy. CURIOUSin käyttäjän aiemmin hyväksymä reaktio juuri syntyneen säännön muodostavaan asettamiseen ratkaistaan toiminnon lopussa.
+Versiossa 1.0.0 FAST pysähtyi YOU-hallinnan kadottua ja silmukkakäsittelyssä oli rajoituksia. Versiossa 1.1.2 nämä korvattiin uuden yleissääntökirjan mukaisella toiminnon aikaisella sääntöjen voimassaololla ja valitun järjestyksen silmukan aiheuttamalla häviöllä. Häviöstä varoittava vahvistus säilyy. Versiossa 1.1.3 käyttäjän täsmennys ENTERS-sanasta korvasi aiemman tulkinnan: muodostamistapahtumaa ei toisteta uudelle CURIOUS-säännölle, vaan tarvitaan uusi saapuminen aktivoinnin jälkeen.
 
-Tarkistus: `node test-faq.mjs` testaa YOU/FAST/MELT/SQUARE-ominaisuuksien säilymisen toiminnon ajan, uusien ominaisuuksien viivästetyn aktivoinnin, hyväksytyn CURIOUS-reaktion, todelliset silmukat ja äärellisen reaktioketjun, jota ei saa tulkita silmukaksi.
+Tarkistus: `node test-faq.mjs` testaa YOU/FAST/MELT/SQUARE-ominaisuuksien säilymisen toiminnon ajan, uusien ominaisuuksien viivästetyn aktivoinnin, CURIOUS-aktivoinnin ilman takautuvaa reaktiota sekä myöhemmän ENTER-reaktion, todelliset silmukat ja äärellisen reaktioketjun, jota ei saa tulkita silmukaksi.
 
 ## Uusi yleissääntökirja ja ajoitus (1.1.2)
 
-Lähde: käyttäjän toimittama bgg471739.pdf, Applying Rules s. 8 ja Final Action vs. End of Turn s. 11. Toiminnon alun sääntökokoelma koskee sen kaikkia askeleita, työntöjä, vetoja ja automaattisia reaktioita. Säännön hajottaminen ei poista sen vaikutusta kesken toiminnon. Lopussa päivitetään säännöt, ratkaistaan uudet vaikutukset ja tarkistetaan voitto ennen erillisiä vuoron lopun vaikutuksia. Uutta CURIOUS-sääntöä ei sovelleta FASTin välivaiheessa. Sen oman muodostamistapahtuman laukaisu lopussa säilyy hyväksyttynä tulkintana, koska tämä yleisvihko ei ratkaise tasokohtaista kysymystä.
+Lähde: käyttäjän toimittama bgg471739.pdf, Applying Rules s. 8 ja Final Action vs. End of Turn s. 11. Toiminnon alun sääntökokoelma koskee sen kaikkia askeleita, työntöjä, vetoja ja automaattisia reaktioita. Säännön hajottaminen ei poista sen vaikutusta kesken toiminnon. Lopussa päivitetään säännöt, ratkaistaan uudet vaikutukset ja tarkistetaan voitto ennen erillisiä vuoron lopun vaikutuksia. Uutta CURIOUS-sääntöä ei sovelleta FASTin välivaiheessa. Versiosta 1.1.3 alkaen sen oma muodostamistapahtuma ei laukaise reaktiota myöskään toiminnon lopussa. ENTERS edellyttää uutta saapumista sen jälkeen, kun sääntö on voimassa. Esineen jo ollessa samalla rivillä tai sarakkeessa CURIOUS pysyy paikallaan, kunnes tulee uusi saapuminen. Aktivointi voi tapahtua vuoron ensimmäisen toiminnon lopussa, jolloin vuoron toinen toiminto voi jo laukaista reaktion. Myös aktivoinnin jälkeinen THIRSTY-liike voi tuottaa uuden ENTER-tapahtuman saman vuoron lopussa. HOT/MELT-kontakti ja WIN tarkistetaan edelleen uusista säännöistä toiminnon lopussa ilman uuden liikkeen vaatimusta.
 
 World 2:n erityissäännöt, kampanjan puuttuminen ja käyttäjän pyytämä kahden lisätason raja säilyvät ennallaan. Uusi liite on yleissääntökirja, eikä sisällä uutta Level Rulebookia.
 
 ## Versionumerointi
 
-Nykyinen versio on **1.1.2**. Versionumero määritellään yhdessä paikassa: `engine.mjs` → `APP_VERSION`. Käyttöliittymä näyttää sen pienellä fontilla BABA × KEKE -nimen perässä. Sama lähde päätyy sekä palvelimella avattuun peliin että generoituun peli.html-tiedostoon.
+Nykyinen versio on **1.1.3**. Versionumero määritellään yhdessä paikassa: `engine.mjs` → `APP_VERSION`. Käyttöliittymä näyttää sen pienellä fontilla BABA × KEKE -nimen perässä. Sama lähde päätyy sekä palvelimella avattuun peliin että generoituun peli.html-tiedostoon.
 
 Pienet korjaukset kasvattavat viimeistä numeroa (1.0.1), uudet ominaisuudet keskimmäistä (1.1.0) ja yhteensopivuuden rikkovat muutokset ensimmäistä (2.0.0). Version 1.0.0 pelilogiikka on käyttäjän hyväksymä liiteversio, johon lisättiin näkyvä versionumero.
 
